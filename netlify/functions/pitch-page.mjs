@@ -13,6 +13,7 @@
 // call nothing but the five slug-keyed functions. Page content is scraped third-party text: everything is escaped.
 
 const SLUG_RE = /^[0-9A-Za-z]{22}$/;
+const TAGLINE = 'We read your website and wrote your next posts. Here they are.'; // HQ copy, 2026-12-08
 
 export const config = { path: ['/fca/p/:slug', '/fca/p/:slug/', '/fca/p/:slug/:action'] };
 
@@ -54,7 +55,7 @@ const CSS = `
 :root{--p:#0B1D3A;--s:#1E3A5F;--t:#2D3748;--m:#64748B;--b:#E2E8F0;--bg:#F8F9FA;--c:#FFFFFF}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:680px;margin:0 auto;padding:40px 20px 64px}h1{color:var(--p);font-size:30px;line-height:1.2;margin:0 0 6px}
-.meta{color:var(--m);margin:0 0 32px}.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:20px;margin:0 0 16px}
+.tagline{color:var(--s);font-size:18px;margin:0 0 6px}.meta{color:var(--m);margin:0 0 32px}.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:20px;margin:0 0 16px}
 .label{color:var(--m);font-size:13px;margin:0 0 12px}.cap p{margin:0 0 10px}.tags{color:var(--s);font-size:14px;margin:8px 0 0}
 .offer{background:var(--p);color:#fff;border-radius:12px;padding:20px;margin:28px 0}.cta{display:inline-block;background:var(--s);color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:10px}
 .small{color:var(--m);font-size:14px}footer{margin-top:40px;color:var(--m);font-size:13px}button{font:inherit;background:var(--s);color:#fff;border:0;border-radius:10px;padding:12px 20px;cursor:pointer}
@@ -75,7 +76,7 @@ export function renderReady(p, slug, nonce) {
 <p class="label">Written by FCA from your public website on ${esc(p.made_on)}. You haven't reviewed it. In the product, you approve every post.</p>
 <div class="cap">${caption(x.caption)}</div>${x.hashtags ? `<p class="tags">${esc(x.hashtags)}</p>` : ''}</section>`).join('\n');
   const expiry = p.expires_on ? `It expires ${esc(p.expires_on)}.` : 'It expires 30 days after we last write to you.';
-  const body = `<h1>${esc('Built for ' + studio)}</h1><p class="meta">${meta}</p>
+  const body = `<h1>${esc('Built for ' + studio)}</h1><p class="tagline" data-tagline>${esc(TAGLINE)}</p><p class="meta">${meta}</p>
 ${posts}
 <section class="offer" data-offer><strong>Founding price: $299/mo, locked for as long as you're with us. Standard pricing will be $599/mo.</strong></section>
 <p><a class="cta" data-cta href="/fca/p/${esc(slug)}/go">Start your 5-day trial</a></p>
