@@ -1,7 +1,7 @@
 // FCA Acquire per-studio pitch page (spec v0.2 §4, §8; HQ go 2026-12-08, §10 step 3).
 //
 //   GET  /fca/p/:slug          -> page (ready) | expired notice | 404
-//   POST /fca/p/:slug/view     -> logs a real view (beacon after >=5 s visible or a scroll)
+//   POST /fca/p/:slug/view     -> logs a real view (beacon: trusted interaction AND >=5 s visible)
 //   GET  /fca/p/:slug/go       -> logs cta_trial, 302 to /start?client_reference_id=pp_<id>&prefilled_email=<email>
 //   GET  /fca/p/:slug/optout   -> confirm button (email scanners prefetch GETs, so GET never opts out)
 //   POST /fca/p/:slug/optout   -> adds the page's email to fca_leadgen.email_suppression_list
@@ -14,7 +14,7 @@
 
 const SLUG_RE = /^[0-9A-Za-z]{22}$/;
 
-export const config = { path: ['/fca/p/:slug', '/fca/p/:slug/:action'] };
+export const config = { path: ['/fca/p/:slug', '/fca/p/:slug/', '/fca/p/:slug/:action'] };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -82,9 +82,14 @@ ${posts}
 <p class="small">Rather talk first? Reply to the email.</p>
 <footer>This page was made for ${esc(studio)} and isn't public. ${expiry}
 <form method="get" action="/fca/p/${esc(slug)}/optout"><button type="submit">Don't contact me</button></form></footer>`;
-  const beacon = `(function(){var s=false,u=location.pathname.replace(/\\/$/,'')+'/view';function send(){if(s)return;s=true;try{fetch(u,{method:'POST',keepalive:true})}catch(e){}}
-var t=null;function arm(){if(document.visibilityState==='visible'&&!t)t=setTimeout(send,5000);if(document.visibilityState!=='visible'&&t){clearTimeout(t);t=null}}
-document.addEventListener('visibilitychange',arm);addEventListener('scroll',send,{once:true,passive:true});arm();})();`;
+  // A view = a trusted user interaction AND >= 5 s visible. Time alone isn't a human: mail-security sandboxes
+  // open links in real Chrome and keep them visible for longer than 5 s.
+  const beacon = `(function(){var sent=false,human=false,seen=0,last=null,u=location.pathname.replace(/\\/$/,'')+'/view';
+function tick(){var n=Date.now();if(last!==null&&document.visibilityState==='visible')seen+=n-last;last=document.visibilityState==='visible'?n:null;}
+function maybe(){tick();if(!sent&&human&&seen>=5000){sent=true;try{fetch(u,{method:'POST',keepalive:true})}catch(e){}}}
+function act(e){if(e&&e.isTrusted){human=true;maybe();}}
+['pointerdown','keydown','touchstart','wheel','scroll'].forEach(function(k){addEventListener(k,act,{passive:true});});
+document.addEventListener('visibilitychange',maybe);tick();setInterval(maybe,1000);})();`;
   return shell(nonce, 'Built for ' + studio, body, beacon);
 }
 
@@ -98,18 +103,24 @@ export default async (req, context) => {
   try {
     if (!action && (req.method === 'GET' || req.method === 'HEAD')) {
       const p = await rpc('pitch_page_get', { p_slug: slug, p_ua_class: uaClass(req.headers.get('user-agent')) });
-      if (p.state === 'ready' && Array.isArray(p.posts) && p.posts.length) return new Response(renderReady(p, slug, nonce), { status: 200, headers: headers(nonce) });
+      if (p.state === 'ready') {
+        // ship rule: a page goes out with >= 2 real posts and a studio name, or not at all
+        const posts = (Array.isArray(p.posts) ? p.posts : []).filter((x) => x && String(x.caption || '').trim());
+        if (posts.length >= 2 && String(p.studio_name || '').trim()) return new Response(renderReady({ ...p, posts }, slug, nonce), { status: 200, headers: headers(nonce) });
+        return notFound(nonce);
+      }
       if (p.state === 'expired') {
         return new Response(shell(nonce, 'Preview expired', `<h1>This preview has expired.</h1><p>Want a fresh one?</p>
 <form method="post" action="/fca/p/${esc(slug)}/refresh"><button type="submit">Yes, send me a fresh one</button></form>`), { status: 410, headers: headers(nonce) });
       }
       return notFound(nonce);
     }
-    if (action === 'view' && req.method === 'POST') { await rpc('pitch_page_view', { p_slug: slug }); return new Response(null, { status: 204, headers: headers(nonce) }); }
+    if (action === 'view' && req.method === 'POST') { await rpc('pitch_page_view', { p_slug: slug, p_ua_class: uaClass(req.headers.get('user-agent')) }); return new Response(null, { status: 204, headers: headers(nonce) }); }
     if (action === 'go' && req.method === 'GET') {
-      const c = await rpc('pitch_page_cta', { p_slug: slug });
+      const c = await rpc('pitch_page_cta', { p_slug: slug, p_ua_class: uaClass(req.headers.get('user-agent')) });
       if (c.state !== 'ready') return notFound(nonce);
-      const q = new URLSearchParams({ client_reference_id: c.ref, prefilled_email: c.email });
+      const q = new URLSearchParams({ client_reference_id: c.ref });
+      if (c.email) q.set('prefilled_email', c.email);
       return new Response(null, { status: 302, headers: { Location: '/start?' + q.toString(), 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow, noarchive' } });
     }
     if (action === 'optout' && req.method === 'GET') {
