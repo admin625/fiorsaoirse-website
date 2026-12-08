@@ -122,10 +122,16 @@ export function initials(name) {
   const words = String(name || '').trim().split(/\s+/).filter((x) => /^[A-Za-z0-9]/.test(x) && !/^(of|the|and|&)$/i.test(x));
   return ((words[0] || '?')[0] + (words[1] ? words[1][0] : '')).toUpperCase();
 }
-// The hook = the caption's opening line, as written. Long openings are cut at a sentence, then at a word.
+// The hook = the caption's opening line, as written. Long openings are cut at a sentence, then at a clause
+// break (dash, colon, semicolon), then at a word.
+const cutWord = (s, n) => s.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s.,;:!?—–-]+$/, '') + '…';
 export function hookOf(caption) {
   let h = String(caption || '').trim().split(/\n/)[0].trim();
-  if (h.length > 120) { const s = h.match(/^.{20,120}?[.!?](?=\s|$)/); h = s ? s[0] : h.slice(0, 110).replace(/\s+\S*$/, '') + '…'; }
+  if (h.length > 120) {
+    const s = h.match(/^.{20,120}?[.!?](?=\s|$)/);
+    const c = s ? null : h.match(/^(.{25,100}?)\s*(?:\s[—–-]\s|[:;]\s)/);
+    h = s ? s[0] : c ? c[1].replace(/[,\s]+$/, '') : cutWord(h, 110);
+  }
   return h;
 }
 const hookSize = (h) => (h.length <= 48 ? 'xl' : h.length <= 85 ? 'l' : 'm');
@@ -171,8 +177,8 @@ h2{margin:0 0 6px;font-size:28px;line-height:1.15}.sub{margin:0;font-size:15px;c
 .cap{font-size:15px;line-height:1.55;color:#352b31}.cap p{margin:0 0 10px}.cap p:last-child{margin:0}
 .tags{margin:0;font-size:14px;font-weight:600;color:var(--deep);overflow-wrap:anywhere}
 .built{margin:0;font-size:13px;color:#6b5d66;border-top:1px solid #efe7ea;padding-top:10px}
-.week{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px -4px 12px;padding:0 4px 6px}
-.week ol{min-width:600px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.week{margin:16px 0 12px}
+.week ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .week li{display:flex;flex-direction:column;gap:6px}
 .day{font-size:12px;font-weight:700;color:#6b5d66;text-transform:uppercase;letter-spacing:.06em}
 .chip{border-radius:10px;padding:10px;font-size:13px;font-weight:600;line-height:1.3;min-height:64px}
@@ -194,6 +200,7 @@ h2{margin:0 0 6px;font-size:28px;line-height:1.15}.sub{margin:0;font-size:15px;c
 footer{text-align:center;font-size:13px;color:#6b5d66;line-height:1.6;padding:0 18px 48px}
 footer form{display:inline}footer button{font:inherit;background:none;border:0;padding:0;color:#6b5d66;text-decoration:underline;cursor:pointer;min-height:24px}
 @media (min-width:760px){
+  .week ol{grid-template-columns:repeat(7,minmax(0,1fr))}
   .hero{padding:56px 0 76px}.hero .wrap{grid-template-columns:1fr 300px;align-items:center;gap:48px}.hero h1{font-size:52px}.tagline{font-size:20px}
   .steps{grid-template-columns:repeat(3,1fr);padding:26px}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
   .hook.xl{font-size:32px}h2{font-size:34px}.offer{grid-template-columns:1fr 300px;align-items:center;padding:36px 32px}.offer .price{font-size:38px}
@@ -223,8 +230,9 @@ export function renderReady(p, slug, nonce) {
   const pal = palette(p.brand, p.modality);
   const made = shortDate(p.made_on), exp = shortDate(p.expires_on);
   const go = `/fca/p/${esc(slug)}/go`;
-  const chips = [p.modality, p.city, made ? 'Made for you on ' + made : ''].filter(Boolean).map((c) => `<li>${esc(c)}</li>`).join('');
-  const peekOf = (x) => { const s = String(x.caption || '').replace(/\s+/g, ' ').trim(); return s.length > 70 ? s.slice(0, 66).replace(/\s+\S*$/, '') + '…' : s; };
+  const modality = String(p.modality || '').trim().replace(/^\p{Ll}/u, (c) => c.toUpperCase()); // "boxing" -> "Boxing"
+  const chips = [modality, p.city, made ? 'Made for you on ' + made : ''].filter(Boolean).map((c) => `<li>${esc(c)}</li>`).join('');
+  const peekOf = (x) => { const s = String(x.caption || '').replace(/\s+/g, ' ').trim(); return s.length > 70 ? cutWord(s, 66) : s; };
   // Floating phone: every post stacked in one grid cell; CSS cycles them (see motionCss). Decorative: the real posts are below.
   const slides = p.posts.map((x, i) => `<div class="slide">${square(x, i, short)}<div class="peek"><b>${esc(short)}</b> ${esc(peekOf(x))}</div></div>`).join('');
   const hero = `<header class="hero"><div class="wrap"><div>
