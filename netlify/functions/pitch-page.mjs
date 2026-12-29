@@ -177,6 +177,7 @@ h2{margin:0 0 6px;font-size:28px;line-height:1.15}.sub{margin:0;font-size:15px;c
 .cap{font-size:15px;line-height:1.55;color:#352b31}.cap p{margin:0 0 10px}.cap p:last-child{margin:0}
 .tags{margin:0;font-size:14px;font-weight:600;color:var(--deep);overflow-wrap:anywhere}
 .built{margin:0;font-size:13px;color:#6b5d66;border-top:1px solid #efe7ea;padding-top:10px}
+.lead{display:grid;gap:16px}.lead p{margin:0 0 10px}.lead p:last-child{margin-bottom:0}.goalText{font-size:24px;line-height:1.25}.noteText{font-size:16px;line-height:1.55;color:#352b31}
 .week{margin:16px 0 12px}
 .week ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .week li{display:flex;flex-direction:column;gap:6px}
@@ -202,7 +203,7 @@ footer form{display:inline}footer button{font:inherit;background:none;border:0;p
 @media (min-width:760px){
   .week ol{grid-template-columns:repeat(7,minmax(0,1fr))}
   .hero{padding:56px 0 76px}.hero .wrap{grid-template-columns:1fr 300px;align-items:center;gap:48px}.hero h1{font-size:52px}.tagline{font-size:20px}
-  .steps{grid-template-columns:repeat(3,1fr);padding:26px}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .steps{grid-template-columns:repeat(3,1fr);padding:26px}.lead{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.lead .note{grid-column:1/-1}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
   .hook.xl{font-size:32px}h2{font-size:34px}.offer{grid-template-columns:1fr 300px;align-items:center;padding:36px 32px}.offer .price{font-size:38px}
 }`;
 
@@ -251,6 +252,12 @@ export function renderReady(p, slug, nonce) {
 
   const steps = `<ol class="panel steps">${STEPS.map(([t, b], i) => `<li><span class="n">${i + 1}</span><span><b>${esc(t)}</b><span>${esc(b)}</span></span></li>`).join('')}</ol>`;
 
+  // Weekly goal + team note (Mac 2026-12-29): written by hand for this studio, shown above the posts and labelled as samples.
+  // Either one missing = its card is left out; both missing = no section.
+  const samples = [['Sample weekly goal', p.weekly_goal], ['Sample team note', p.team_note]].map(([l, v]) => [l, String(v || '').trim()]).filter(([, v]) => v);
+  const lead = samples.length ? `<section class="lead rise" data-samples>${samples.map(([l, v]) => `<div class="panel"><p class="eyebrow">${l}</p><div class="${l === 'Sample weekly goal' ? 'goalText serif' : 'noteText'}">${caption(v)}</div></div>`).join('')}
+<p class="note">Samples we wrote for ${esc(short)}. Yours come from what you tell FCA.</p></section>` : '';
+
   const n = p.posts.length;
   const cards = p.posts.map((x, i) => `<article class="post" data-post-card>
 ${acct(ini, short, p.city || '')}
@@ -270,7 +277,8 @@ ${x.built_on_fact ? `<p class="built">Built on: ${esc(x.built_on_fact)}</p>` : '
 <p class="note">Each post has a job: bring in new people, fill a class, or sell out an event. You set the goals; FCA plans and writes the week.</p></section>`;
 
   const offer = `<section class="offer" data-offer><div><p class="eyebrow">Founding price</p>
-<p class="price serif">$299/mo, locked for as long as you're with us.</p><p class="std">Standard pricing will be $599/mo.</p></div>
+<p class="price serif">$149/month founding rate, locked for as long as you're with us.</p><p class="std">Standard price $299/month.</p>
+<p class="std">Free for 5 days. Card required. Cancel before it ends and you pay nothing.</p></div>
 <div class="go"><a class="btn" data-cta href="${go}">Start your 5-day trial</a><p class="talk">Rather talk first? Reply to the email.</p></div></section>`;
 
   const expiry = exp ? `It expires ${esc(exp)}.` : 'It expires 30 days after we last write to you.';
@@ -280,6 +288,7 @@ ${x.built_on_fact ? `<p class="built">Built on: ${esc(x.built_on_fact)}</p>` : '
 <main class="wrap">
 ${ticker ? ticker.replace('<section class="ticker"', '<section class="panel ticker rise"') : ''}
 ${steps.replace('<ol class="panel steps">', '<ol class="panel steps rise">')}
+${lead}
 ${feed.replace('<section>', '<section class="rise">')}
 ${week.replace('<section class="panel" data-week>', '<section class="panel rise" data-week>')}
 ${offer.replace('<section class="offer" data-offer>', '<section class="offer rise" data-offer>')}
