@@ -203,7 +203,7 @@ footer form{display:inline}footer button{font:inherit;background:none;border:0;p
 @media (min-width:760px){
   .week ol{grid-template-columns:repeat(7,minmax(0,1fr))}
   .hero{padding:56px 0 76px}.hero .wrap{grid-template-columns:1fr 300px;align-items:center;gap:48px}.hero h1{font-size:52px}.tagline{font-size:20px}
-  .steps{grid-template-columns:repeat(3,1fr);padding:26px}.lead{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.lead .note{grid-column:1/-1}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .steps{grid-template-columns:repeat(3,1fr);padding:26px}.lead{grid-template-columns:1fr 1fr}.lead .note,.lead .panel:only-of-type{grid-column:1/-1}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
   .hook.xl{font-size:32px}h2{font-size:34px}.offer{grid-template-columns:1fr 300px;align-items:center;padding:36px 32px}.offer .price{font-size:38px}
 }`;
 
