@@ -177,7 +177,7 @@ h2{margin:0 0 6px;font-size:28px;line-height:1.15}.sub{margin:0;font-size:15px;c
 .cap{font-size:15px;line-height:1.55;color:#352b31}.cap p{margin:0 0 10px}.cap p:last-child{margin:0}
 .tags{margin:0;font-size:14px;font-weight:600;color:var(--deep);overflow-wrap:anywhere}
 .built{margin:0;font-size:13px;color:#6b5d66;border-top:1px solid #efe7ea;padding-top:10px}
-.lead{display:grid;gap:16px}.lead p{margin:0 0 10px}.lead p:last-child{margin-bottom:0}.goalText{font-size:24px;line-height:1.25}.noteText{font-size:16px;line-height:1.55;color:#352b31}
+.lead{display:grid;gap:16px}.lead p{margin:0 0 10px}.lead p:last-child{margin-bottom:0}.goalText{font-size:24px;line-height:1.25}
 .week{margin:16px 0 12px}
 .week ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .week li{display:flex;flex-direction:column;gap:6px}
@@ -203,7 +203,7 @@ footer form{display:inline}footer button{font:inherit;background:none;border:0;p
 @media (min-width:760px){
   .week ol{grid-template-columns:repeat(7,minmax(0,1fr))}
   .hero{padding:56px 0 76px}.hero .wrap{grid-template-columns:1fr 300px;align-items:center;gap:48px}.hero h1{font-size:52px}.tagline{font-size:20px}
-  .steps{grid-template-columns:repeat(3,1fr);padding:26px}.lead{grid-template-columns:1fr 1fr}.lead .note,.lead .panel:only-of-type{grid-column:1/-1}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .steps{grid-template-columns:repeat(3,1fr);padding:26px}.feed{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
   .hook.xl{font-size:32px}h2{font-size:34px}.offer{grid-template-columns:1fr 300px;align-items:center;padding:36px 32px}.offer .price{font-size:38px}
 }`;
 
@@ -254,9 +254,10 @@ export function renderReady(p, slug, nonce) {
 
   // Weekly goal + team note (Mac 2026-12-29): written by hand for this studio, shown above the posts and labelled as samples.
   // Either one missing = its card is left out; both missing = no section.
-  const samples = [['Sample weekly goal', p.weekly_goal], ['Sample team note', p.team_note]].map(([l, v]) => [l, String(v || '').trim()]).filter(([, v]) => v);
-  const lead = samples.length ? `<section class="lead rise" data-samples>${samples.map(([l, v]) => `<div class="panel"><p class="eyebrow">${l}</p><div class="${l === 'Sample weekly goal' ? 'goalText serif' : 'noteText'}">${caption(v)}</div></div>`).join('')}
-<p class="note">Samples we wrote for ${esc(short)}. Yours come from what you tell FCA.</p></section>` : '';
+  // One line (Mac 2026-12-29): the week's goal and the note to the team are the same thing in the app, so here too.
+  const line = String(p.weekly_goal || '').trim();
+  const lead = line ? `<section class="lead rise" data-team-line><div class="panel"><p class="eyebrow">Your line for the team this week</p><div class="goalText serif">${caption(line)}</div>
+<p class="note">A sample we wrote for ${esc(short)}. In FCA you get a suggested line each week: edit it, copy it, send it to your team.</p></div></section>` : '';
 
   const n = p.posts.length;
   const cards = p.posts.map((x, i) => `<article class="post" data-post-card>
